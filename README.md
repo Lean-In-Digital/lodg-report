@@ -1,6 +1,6 @@
 # Lodg Meta Ads report
 
-A one-page performance report for Lodg's Sole Trader Signups campaign, published with GitHub Pages at https://leanindigital.github.io/lodg-report/.
+A one-page performance report for Lodg's Meta campaigns (Sole Trader Signups and the Competitor campaign), published with GitHub Pages at https://leanindigital.github.io/lodg-report/.
 
 ## How it fits together
 
@@ -11,6 +11,10 @@ A one-page performance report for Lodg's Sole Trader Signups campaign, published
 - `scripts/fetch-meta.mjs`: pulls the daily rows from the Meta Marketing API and checks they add up to Meta's own totals before writing.
 - `scripts/validate.mjs`: checks the shape of `meta-daily.json` and that the other data files parse.
 - `.github/workflows/refresh.yml`: the daily refresh and publish.
+
+## Campaign selector
+
+Above the date range, viewers pick All campaigns or a single campaign. The choice is kept in the URL (for example `#campaign=competitor&range=last7`). All campaigns also shows a side by side table. To add another campaign, add it to `CONFIG.campaigns` in `scripts/fetch-meta.mjs` and run the workflow.
 
 ## Date filter
 

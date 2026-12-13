@@ -330,3 +330,31 @@ h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 700; }
   .hero__title { gap: 10px; }
   .funnel__value { font-size: 22px; }
 }
+
+/* Campaign picker: sits above the date range, larger cards so the choice is obvious */
+.camp-picker-wrap { margin-top: 32px; }
+.camp-picker-wrap + .range { margin-top: 18px; }
+.camp-picker { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+.camp-btn {
+  font-family: var(--font); cursor: pointer; text-align: left;
+  display: flex; flex-direction: column; gap: 3px;
+  background: #fff; color: var(--ink); border: 2px solid var(--line); border-radius: var(--radius); padding: 12px 16px;
+}
+.camp-btn:hover:not(.is-active) { border-color: var(--blue-mute); }
+.camp-btn:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.camp-btn.is-active { background: var(--blue); border-color: var(--blue); color: #fff; }
+.camp-btn__label { font-size: 15px; font-weight: 700; }
+.camp-btn__sub { font-size: 12px; color: var(--muted); }
+.camp-btn.is-active .camp-btn__sub { color: rgba(255, 255, 255, 0.8); }
+.camp-btn__new {
+  display: inline-block; margin-left: 4px; padding: 1px 7px; border-radius: 999px; vertical-align: 2px;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+  background: #fde68a; color: #78350f;
+}
+#camp-new-note { margin-bottom: 16px; }
+#campaigns-table tr.is-link { cursor: pointer; }
+#campaigns-table tr.is-link:hover td { background: var(--blue-soft); }
+#campaigns-table .muted { font-size: 12px; font-weight: 400; }
+@media (max-width: 640px) {
+  .camp-picker { grid-template-columns: 1fr; }
+}

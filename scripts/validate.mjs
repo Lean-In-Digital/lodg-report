@@ -21,9 +21,12 @@ try {
 const isDate = (s) => typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(Date.parse(s));
 
 if (Number.isNaN(Date.parse(d.updatedAt))) fail("updatedAt must be an ISO timestamp");
-if (!d.campaign?.id || !isDate(d.campaign?.start)) fail("campaign.id and campaign.start are required");
+const camps = Object.entries(d.campaigns || {});
+if (!camps.length) fail("campaigns is required");
+for (const [id, c] of camps) if (!c.key || !c.label || !isDate(c.start)) fail(`campaign ${id} needs key, label and start`);
+const firstStart = camps.map(([, c]) => c.start).sort()[0];
 if (!isDate(d.since) || !isDate(d.through) || d.since > d.through) fail("since/through must be valid dates in order");
-if (d.since !== d.campaign?.start) fail(`since (${d.since}) should equal campaign.start (${d.campaign?.start})`);
+if (d.since !== firstStart) fail(`since (${d.since}) should equal the earliest campaign start (${firstStart})`);
 if (JSON.stringify(d.fields) !== JSON.stringify(FIELDS)) fail(`fields must be ${JSON.stringify(FIELDS)}`);
 if (!Array.isArray(d.rows) || d.rows.length === 0) fail("rows is empty");
 
@@ -35,6 +38,7 @@ const seen = new Set();
   const ad = d.ads?.[adId];
   if (!ad) fail(`rows[${i}]: unknown ad ${adId}`);
   else if (!d.adsets?.[ad.adsetId]) fail(`ad ${adId} points at unknown ad set ${ad.adsetId}`);
+  else if (!d.campaigns?.[ad.campaignId]) fail(`ad ${adId} points at unknown campaign ${ad.campaignId}`);
   const key = date + "|" + adId;
   if (seen.has(key)) fail(`rows[${i}]: duplicate row for ${key}`);
   seen.add(key);

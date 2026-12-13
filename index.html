@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=20261118-range">
+  <link rel="stylesheet" href="styles.css?v=20261214-campaigns">
 </head>
 <body>
   <header class="hero">
@@ -44,6 +44,11 @@
     <!-- ===================== META TAB ===================== -->
     <div id="panel-meta" class="platform-panel">
 
+      <div class="camp-picker-wrap">
+        <p class="range__label">Campaign</p>
+        <div class="camp-picker" id="campaign-picker" role="group" aria-label="Campaign"></div>
+      </div>
+
       <div class="range" aria-label="Date range">
         <p class="range__label">Date range</p>
         <div class="period-toggle" id="range-presets"></div>
@@ -65,8 +70,31 @@
           </div>
           <img class="lodg-logo" src="assets/lodg-logo.png" alt="Lodg">
         </div>
+        <div class="notice notice--info" id="camp-new-note" hidden></div>
         <div class="kpis" id="kpis"></div>
         <div class="stats" id="stats"></div>
+      </section>
+
+      <section class="section" id="campaigns-section" aria-labelledby="campaigns-title" hidden>
+        <p class="eyebrow">By campaign</p>
+        <h2 id="campaigns-title">Campaigns side by side</h2>
+        <p class="section__sub" id="campaigns-sub"></p>
+        <div class="table-wrap">
+          <table class="table" id="campaigns-table">
+            <thead>
+              <tr>
+                <th scope="col">Campaign</th>
+                <th scope="col" class="num">Spend</th>
+                <th scope="col" class="num">Impressions</th>
+                <th scope="col" class="num">Link CTR</th>
+                <th scope="col" class="num">Results</th>
+                <th scope="col" class="num">Cost per result</th>
+                <th scope="col" class="num">Registrations</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </section>
 
       <section class="section section--tint" aria-labelledby="funnel-title">
@@ -203,10 +231,10 @@
   <footer class="footer">
     <div class="wrap footer__inner">
       <p id="contact">Questions? Email <a href="mailto:logan@leanindigital.com">logan@leanindigital.com</a></p>
-      <p class="fineprint">Results are the conversions Meta attributes to this campaign. Meta attribution can include view-through and delayed conversions. CTR uses all clicks; link CTR uses link clicks. Funnel conversion rates and good/watch/poor indicators are Lean In Digital's own benchmarks, for a quick read only.</p>
+      <p class="fineprint">Results are the website leads Meta attributes to each campaign. Meta attribution can include view-through and delayed conversions. CTR uses all clicks; link CTR uses link clicks. Funnel conversion rates and good/watch/poor indicators are Lean In Digital's own benchmarks, for a quick read only.</p>
     </div>
   </footer>
 
-  <script src="app.js?v=20261127-ads"></script>
+  <script src="app.js?v=20261214-campaigns"></script>
 </body>
 </html>

@@ -88,7 +88,7 @@
   // ---------- META TAB ----------
   // data/meta-daily.json holds one row per ad per day. Every figure on the Meta tab is
   // added up from those rows for the date range the viewer picks.
-  var meta, commentaryData, range;
+  var meta, commentaryData, range, camp = "all";
   var FIELDS = ["impressions", "clicks", "linkClicks", "landingPageViews", "leads", "registrations", "spend"];
 
   function addDays(iso, n) {
@@ -102,11 +102,25 @@
   function addInto(t, vals) { for (var i = 0; i < FIELDS.length; i++) t[FIELDS[i]] += vals[i]; }
   function roundSpend(t) { t.spend = Math.round(t.spend * 100) / 100; return t; }
 
-  function aggregate(from, to) {
+  // ----- campaigns -----
+  function campaignIds() {
+    return Object.keys(meta.campaigns).sort(function (a, b) { return meta.campaigns[a].start < meta.campaigns[b].start ? -1 : 1; });
+  }
+  function campById(key) {
+    return campaignIds().filter(function (id) { return meta.campaigns[id].key === key; })[0] || null;
+  }
+  function activeStart() { return camp === "all" ? meta.since : meta.campaigns[camp].start; }
+  function inCamp(adId, c) {
+    var ad = meta.ads[adId];
+    return (c || camp) === "all" || (ad && ad.campaignId === (c || camp));
+  }
+
+  function aggregate(from, to, c) {
+    c = c || camp;
     var totals = zero(), bySet = {}, byAd = {};
-    Object.keys(meta.adsets).forEach(function (id) { bySet[id] = zero(); });
+    Object.keys(meta.ads).forEach(function (id) { if (inCamp(id, c)) bySet[meta.ads[id].adsetId] = zero(); });
     meta.rows.forEach(function (r) {
-      if (r[0] < from || r[0] > to) return;
+      if (r[0] < from || r[0] > to || !inCamp(r[1], c)) return;
       var vals = r.slice(2), ad = meta.ads[r[1]];
       addInto(totals, vals);
       if (ad) {
@@ -132,11 +146,11 @@
     { id: "last30", label: "Last 30 days" },
     { id: "thisMonth", label: "This month" },
     { id: "lastMonth", label: "Last month" },
-    { id: "toDate", label: "Campaign to date" }
+    { id: "toDate", label: "Since launch" }
   ];
 
   function presetRange(id) {
-    var end = meta.through, start = meta.since;
+    var end = meta.through, start = activeStart();
     var lastN = /^last(\d+)$/.exec(id);
     if (lastN) return { from: maxDate(start, addDays(end, 1 - Number(lastN[1]))), to: end };
     if (id === "thisMonth") return { from: maxDate(start, end.slice(0, 8) + "01"), to: end };
@@ -161,31 +175,81 @@
     location.hash.replace(/^#/, "").split("&").forEach(function (kv) {
       var p = kv.split("="); if (p[0]) h[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || "");
     });
+    camp = (h.campaign && campById(h.campaign)) || "all";
     var iso = /^\d{4}-\d{2}-\d{2}$/;
     if (iso.test(h.from || "") && iso.test(h.to || "")) {
-      var from = maxDate(meta.since, minDate(h.from, h.to)), to = minDate(meta.through, maxDate(h.from, h.to));
+      var from = maxDate(activeStart(), minDate(h.from, h.to)), to = minDate(meta.through, maxDate(h.from, h.to));
       if (from <= to) return { preset: "custom", from: from, to: to };
     }
     if (h.range && presetRange(h.range)) { var pr = presetRange(h.range); return { preset: h.range, from: pr.from, to: pr.to }; }
     return null;
   }
   function writeHash() {
-    var h = range.preset === "custom" ? "from=" + range.from + "&to=" + range.to : "range=" + range.preset;
+    var h = (camp === "all" ? "" : "campaign=" + meta.campaigns[camp].key + "&") +
+      (range.preset === "custom" ? "from=" + range.from + "&to=" + range.to : "range=" + range.preset);
     if (location.hash.replace(/^#/, "") !== h) history.replaceState(null, "", "#" + h);
   }
 
   function setRange(r) {
     range = r;
     writeHash();
+    renderCampaignControls();
     renderRangeControls();
     renderMetaRange();
   }
 
-  function setupRangeControls() {
-    var wrap = $("range-presets");
-    wrap.innerHTML = PRESETS.filter(function (p) { return presetRange(p.id); }).map(function (p) {
+  // Switching campaign keeps the same preset (recalculated from that campaign's start date),
+  // or clips a custom range to the dates the campaign has been running.
+  function setCampaign(c) {
+    camp = c;
+    buildPresetButtons();
+    var r = range;
+    if (r.preset !== "custom" && presetRange(r.preset)) {
+      var pr = presetRange(r.preset); r = { preset: r.preset, from: pr.from, to: pr.to };
+    } else {
+      var from = maxDate(activeStart(), r.from), to = r.to;
+      if (from > to) { var p7 = presetRange("last7"); r = { preset: "last7", from: p7.from, to: p7.to }; }
+      else r = { preset: r.preset === "custom" ? "custom" : "toDate", from: from, to: to };
+    }
+    setRange(r);
+  }
+
+  function setupCampaignControls() {
+    var wrap = $("campaign-picker");
+    var opts = [{ id: "all", label: "All campaigns", sub: "Combined" }].concat(campaignIds().map(function (id) {
+      var c = meta.campaigns[id];
+      return { id: id, label: c.label, sub: "Live since " + dateShort(c.start), isNew: daysInclusive(c.start, meta.through) <= 30 };
+    }));
+    wrap.innerHTML = opts.map(function (o) {
+      return '<button type="button" class="camp-btn" data-camp="' + esc(o.id) + '">' +
+        '<span class="camp-btn__label">' + esc(o.label) + (o.isNew ? ' <span class="camp-btn__new">New</span>' : "") + "</span>" +
+        '<span class="camp-btn__sub">' + esc(o.sub) + "</span></button>";
+    }).join("");
+    wrap.addEventListener("click", function (e) {
+      var b = e.target.closest("[data-camp]");
+      if (b && b.dataset.camp !== camp) setCampaign(b.dataset.camp);
+    });
+  }
+
+  function renderCampaignControls() {
+    document.querySelectorAll("#campaign-picker .camp-btn").forEach(function (b) {
+      var on = b.dataset.camp === camp;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  function buildPresetButtons() {
+    $("range-presets").innerHTML = PRESETS.filter(function (p) { return presetRange(p.id); }).map(function (p) {
       return '<button type="button" class="period-btn" data-preset="' + p.id + '">' + esc(p.label) + "</button>";
     }).join("") + '<button type="button" class="period-btn" data-preset="custom">Custom dates</button>';
+    [$("range-from"), $("range-to")].forEach(function (el) { el.min = activeStart(); el.max = meta.through; });
+    $("range-note").textContent = "Data available " + dateLong(activeStart()) + " to " + dateLong(meta.through) + ".";
+  }
+
+  function setupRangeControls() {
+    var wrap = $("range-presets");
+    buildPresetButtons();
 
     wrap.addEventListener("click", function (e) {
       var b = e.target.closest("[data-preset]");
@@ -201,19 +265,15 @@
       setRange({ preset: id, from: pr.from, to: pr.to });
     });
 
-    [$("range-from"), $("range-to")].forEach(function (el) {
-      el.min = meta.since; el.max = meta.through;
-    });
     $("range-custom").addEventListener("submit", function (e) {
       e.preventDefault();
       var a = $("range-from").value, b = $("range-to").value;
       if (!a || !b) { $("range-error").textContent = "Pick both a start and an end date."; return; }
-      var from = maxDate(meta.since, minDate(a, b)), to = minDate(meta.through, maxDate(a, b));
-      if (from > to) { $("range-error").textContent = "Pick dates between " + dateLong(meta.since) + " and " + dateLong(meta.through) + "."; return; }
+      var from = maxDate(activeStart(), minDate(a, b)), to = minDate(meta.through, maxDate(a, b));
+      if (from > to) { $("range-error").textContent = "Pick dates between " + dateLong(activeStart()) + " and " + dateLong(meta.through) + "."; return; }
       $("range-error").textContent = "";
       setRange({ preset: "custom", from: from, to: to });
     });
-    $("range-note").textContent = "Data available " + dateLong(meta.since) + " to " + dateLong(meta.through) + ".";
   }
 
   function renderRangeControls() {
@@ -223,12 +283,11 @@
     });
     $("range-from").value = range.from;
     $("range-to").value = range.to;
-    if (range.preset === "custom") $("range-custom").hidden = false;
+    $("range-custom").hidden = range.preset !== "custom";
   }
 
   // ----- sections -----
   function renderHero() {
-    $("hero-sub").textContent = "Sole Trader Signups campaign · Started " + dateLong(meta.since);
     $("updated").textContent = "Data last updated: " + timestamp(meta.updatedAt);
 
     var ageHours = (Date.now() - Date.parse(meta.updatedAt)) / 3600000;
@@ -239,10 +298,24 @@
     }
   }
 
+  function campaignTitle() {
+    return camp === "all" ? "All Meta campaigns combined" : meta.campaigns[camp].label + " campaign";
+  }
+
   function renderResults(p) {
     var t = p.totals, x = derive(t);
+    $("hero-sub").textContent = camp === "all"
+      ? campaignIds().length + " Meta campaigns · Reporting from " + dateLong(meta.since)
+      : meta.campaigns[camp].label + " campaign · Started " + dateLong(meta.campaigns[camp].start);
     $("results-title").textContent = rangeLabel(range);
-    $("results-sub").textContent = rangeDates(p) + " (" + daysInclusive(p.from, p.to) + (p.from === p.to ? " day" : " days") + "), " + meta.campaign.name;
+    $("results-sub").textContent = rangeDates(p) + " (" + daysInclusive(p.from, p.to) + (p.from === p.to ? " day" : " days") + "), " +
+      (camp === "all" ? "all campaigns combined" : meta.campaigns[camp].name);
+
+    var nn = $("camp-new-note");
+    if (camp !== "all" && daysInclusive(meta.campaigns[camp].start, meta.through) <= 30) {
+      nn.hidden = false;
+      nn.textContent = "New campaign: launched " + dateLong(meta.campaigns[camp].start) + ". Meta is still learning who to show these ads to, so treat early results as a signal rather than a verdict.";
+    } else nn.hidden = true;
 
     var kpis = [
       { v: int(t.leads), l: "Results", primary: true },
@@ -259,6 +332,7 @@
       [pct(x.ctr), "CTR (all)"],
       [int(t.linkClicks), "Link clicks"],
       [pct(x.linkCtr), "Link CTR"],
+      [money(t.impressions ? (t.spend / t.impressions) * 1000 : null), "CPM"],
       [int(t.landingPageViews), "Landing-page views"]
     ];
     $("stats").innerHTML = stats.map(function (s) {
@@ -315,7 +389,7 @@
     var len = daysInclusive(p.from, p.to);
     var prevTo = addDays(p.from, -1), prevFrom = addDays(p.from, -len);
     $("momentum-title").textContent = "Compared with the previous " + len + (len === 1 ? " day" : " days");
-    if (prevFrom < meta.since) {
+    if (prevFrom < activeStart()) {
       $("momentum-sub").textContent = rangeDates(p) + ". There isn't a full " + len + "-day period before this one in the campaign, so there's nothing to compare against. Pick a later or shorter range to see a comparison.";
       $("compare").innerHTML = "";
       return;
@@ -338,6 +412,8 @@
   function renderAdsets(p) {
     var sets = p.adsets.filter(function (s) { return s.impressions || s.spend; });
     $("adsets-sub").textContent = rangeDates(p) + ".";
+    var labelsShown = p.adsets.map(function (s) { return s.label; });
+    $("adsets-title").textContent = labelsShown.length > 1 && labelsShown.length <= 3 ? labelsShown.join(" versus ") : "Ad sets";
     if (!sets.length) {
       $("adsets").innerHTML = '<p class="section__sub">No ad-set delivery in this range.</p>';
       $("share").innerHTML = "";
@@ -445,8 +521,27 @@
     }
   }
 
+  // Side-by-side table of every campaign, shown on the "All campaigns" view.
+  function renderCampaignTable(p) {
+    var sec = $("campaigns-section");
+    sec.hidden = camp !== "all";
+    if (camp !== "all") return;
+    $("campaigns-sub").textContent = rangeDates(p) + ". Select a campaign above to see its full breakdown.";
+    $("campaigns-table").querySelector("tbody").innerHTML = campaignIds().map(function (id) {
+      var t = aggregate(p.from, p.to, id).totals, x = derive(t);
+      return '<tr class="is-link" data-camp="' + esc(id) + '"><td><strong>' + esc(meta.campaigns[id].label) + '</strong><div class="muted">Since ' + esc(dateShort(meta.campaigns[id].start)) + "</div></td>" +
+        '<td class="num">' + money(t.spend) + '</td><td class="num">' + int(t.impressions) + '</td><td class="num">' + pct(x.linkCtr) +
+        '</td><td class="num">' + int(t.leads) + '</td><td class="num">' + (t.leads ? money(x.cpl) : '<span class="muted">–</span>') +
+        '</td><td class="num">' + int(t.registrations) + "</td></tr>";
+    }).join("");
+  }
+
   function renderMetaRange() {
     var p = aggregate(range.from, range.to);
+    var showNotes = camp === "all" || meta.campaigns[camp].key === "signups";
+    $("adset-takeaway").hidden = !showNotes;
+    $("creative-note").hidden = !showNotes;
+    renderCampaignTable(p);
     renderResults(p);
     renderMetaFunnel(p);
     renderMomentum(p);
@@ -457,14 +552,19 @@
   function initMeta(d, c) {
     meta = d; commentaryData = c;
     renderHero();
-    setupRangeControls();
     var initial = readHash();
+    setupCampaignControls();
+    setupRangeControls();
+    $("campaigns-table").addEventListener("click", function (e) {
+      var tr = e.target.closest("[data-camp]");
+      if (tr) { setCampaign(tr.dataset.camp); $("campaign-picker").scrollIntoView({ behavior: "smooth", block: "start" }); }
+    });
     if (!initial) { var pr = presetRange("last7"); initial = { preset: "last7", from: pr.from, to: pr.to }; }
     renderCommentary(commentaryData);
     setRange(initial);
     window.addEventListener("hashchange", function () {
-      var r = readHash();
-      if (r && (r.from !== range.from || r.to !== range.to || r.preset !== range.preset)) setRange(r);
+      var before = camp, r = readHash();
+      if (r && (camp !== before || r.from !== range.from || r.to !== range.to || r.preset !== range.preset)) { buildPresetButtons(); setRange(r); }
     });
   }
 

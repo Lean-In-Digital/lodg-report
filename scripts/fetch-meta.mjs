@@ -1,4 +1,4 @@
-// Pulls daily, ad-level Meta figures for the Lodg campaign and writes data/meta-daily.json.
+// Pulls daily, ad-level Meta figures for the Lodg campaigns and writes data/meta-daily.json.
 //
 // Usage: META_ACCESS_TOKEN=... node scripts/fetch-meta.mjs
 //
@@ -10,15 +10,20 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 
 const CONFIG = {
   accountId: "845136617574788",
-  campaignId: "120251238096060660",
-  campaignStart: "2026-09-26",
+  // Every campaign shown on the report. `key` is used in the page URL (#campaign=competitor),
+  // `label` is the name on the campaign selector. Add a line here to report on another campaign.
+  campaigns: [
+    { id: "120251238096060660", key: "signups", label: "Sole Trader Signups", start: "2026-09-26" },
+    { id: "120252628007880660", key: "competitor", label: "Competitor (Xero & Hnry)", start: "2026-12-04" }
+  ],
   timezone: "Pacific/Auckland",
   apiVersion: process.env.META_API_VERSION || "v25.0",
   graphBase: process.env.META_GRAPH_BASE || "https://graph.facebook.com",
   // Friendly ad-set names shown on the page. New ad sets fall back to their Meta name.
   adsetLabels: {
     "120251238096080660": "Video/Reels",
-    "120251376213170660": "Static"
+    "120251376213170660": "Static",
+    "120252628007910660": "Xero & Hnry"
   }
 };
 
@@ -120,8 +125,8 @@ function metricsOf(r) {
 }
 
 const COMMON = {
-  fields: "ad_id,ad_name,adset_id,adset_name,campaign_name,impressions,clicks,inline_link_clicks,actions,spend",
-  filtering: [{ field: "campaign.id", operator: "EQUAL", value: CONFIG.campaignId }],
+  fields: "ad_id,ad_name,adset_id,adset_name,campaign_id,campaign_name,impressions,clicks,inline_link_clicks,actions,spend",
+  filtering: [{ field: "campaign.id", operator: "IN", value: CONFIG.campaigns.map((c) => c.id) }],
   // Match Ads Manager: each ad set's own attribution setting.
   use_unified_attribution_setting: "true",
   limit: "500"
@@ -129,7 +134,7 @@ const COMMON = {
 
 // ---------- main ----------
 const until = addDays(todayIn(CONFIG.timezone), -1);
-const since = CONFIG.campaignStart;
+const since = CONFIG.campaigns.map((c) => c.start).sort()[0];
 if (until < since) {
   console.error(`Nothing to fetch yet: campaign starts ${since}.`);
   process.exit(1);
@@ -143,7 +148,7 @@ for (let start = since; start <= until; start = addDays(start, CHUNK_DAYS)) {
 }
 
 // Meta's own whole-window totals (per ad set, so attribution matches the daily rows), to cross-check.
-const totalRows = await allPages(insightsUrl({ ...COMMON, fields: "adset_id,campaign_name,impressions,clicks,inline_link_clicks,actions,spend", level: "adset", time_range: { since, until } }));
+const totalRows = await allPages(insightsUrl({ ...COMMON, fields: "adset_id,campaign_id,campaign_name,impressions,clicks,inline_link_clicks,actions,spend", level: "adset", time_range: { since, until } }));
 const metaTotal = Object.fromEntries(FIELDS.map((f) => [f, 0]));
 for (const r of totalRows) { const m = metricsOf(r); for (const f of FIELDS) metaTotal[f] += m[f]; }
 
@@ -152,17 +157,19 @@ const adsets = {};
 const ads = {};
 const rows = [];
 const sum = Object.fromEntries(FIELDS.map((f) => [f, 0]));
-let campaignName = previous?.campaign?.name || totalRows[0]?.campaign_name || "";
+const campaigns = Object.fromEntries(CONFIG.campaigns.map((c) => [c.id, { key: c.key, label: c.label, name: "", start: c.start }]));
 
 for (const r of raw) {
   const m = metricsOf(r);
   if (FIELDS.every((f) => !m[f])) continue; // skip empty days to keep the file small
-  campaignName = r.campaign_name || campaignName;
+  if (!campaigns[r.campaign_id]) continue;
+  if (r.campaign_name) campaigns[r.campaign_id].name = r.campaign_name;
   adsets[r.adset_id] = CONFIG.adsetLabels[r.adset_id] || previous?.adsets?.[r.adset_id] || r.adset_name;
-  ads[r.ad_id] = { name: r.ad_name, adsetId: r.adset_id };
+  ads[r.ad_id] = { name: r.ad_name, adsetId: r.adset_id, campaignId: r.campaign_id };
   rows.push([r.date_start, r.ad_id, ...FIELDS.map((f) => m[f])]);
   for (const f of FIELDS) sum[f] += m[f];
 }
+for (const c of Object.values(campaigns)) c.name = c.name || totalRows.find((r) => campaigns[r.campaign_id] === c)?.campaign_name || c.label;
 rows.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] < b[1] ? -1 : 1));
 
 // ---------- cross-check ----------
@@ -186,7 +193,7 @@ const out = {
   source: `Meta Ads (act_${CONFIG.accountId})`,
   currency: "NZD",
   timezone: CONFIG.timezone,
-  campaign: { id: CONFIG.campaignId, name: campaignName, start: CONFIG.campaignStart },
+  campaigns,
   since,
   through: until,
   fields: FIELDS,
