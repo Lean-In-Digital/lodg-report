@@ -1,48 +1,102 @@
 {
-  "reviewedOn": "2026-11-18",
+  "reviewedOn": "2026-12-14",
   "contactEmail": "logan@leanindigital.com",
-  "adsetTakeaway": "For 11–17 November, Video/Reels recorded 4 Meta-reported website leads and 3 registrations on NZ$509.93; Static recorded 8 website leads and 6 registrations on NZ$529.60. These are attributed events, not confirmed paying customers.",
-  "creativeNote": "Top ads are ranked by Meta-reported website leads for 19 October–17 November, not by verified paid subscriptions. IRD Letter: 26 leads at NZ$35.12 each; Refunding Users (repost): 11 at NZ$104.14; original Refunding Users: 8 at NZ$93.11. The repost and original are separate ad IDs. The ad detail is a 30-day window; campaign-to-date totals start 26 September.",
-  "findings": [
-    {
-      "title": "Twelve reported website leads in the latest seven calendar days",
-      "body": "From 11–17 November, the Sole Trader Signups campaign spent NZ$1,039.53 for 12 Meta-reported website leads and 9 registrations. The preceding seven days, 4–10 November, recorded 17 website leads on NZ$1,024.34. Meta may reattribute historical events; these are not verified customer activations."
+  "campaigns": {
+    "signups": {
+      "adsetTakeaway": "Over the last 14 days (30 November to 13 December), Static recorded 29 website leads at NZ$35.96 each. Video/Reels recorded 17 at NZ$62.36, on almost the same spend. Video gets more clicks, but Static turns more landing page visits into leads.",
+      "creativeNote": "30 November to 13 December: IRD Notification recorded 20 leads at NZ$35.98, the most of any ad. Refunding Users recorded 11 at NZ$50.87 and IRD Letter 9 at NZ$32.34. These are Meta reported leads, not confirmed paying customers.",
+      "findings": [
+        {
+          "title": "Steady results week on week",
+          "body": "7 to 13 December: NZ$1,027.69 spend, 22 website leads at NZ$46.71 each. The week before: 24 leads at NZ$44.80. Cost per lead has held well under the 30 day average of NZ$58.62."
+        },
+        {
+          "title": "Static is doing the heavy lifting",
+          "body": "Over the last 14 days Static produced 29 of the 46 leads, at about NZ$26 less per lead than Video/Reels. Static converts 4.7% of landing page visits into leads, compared with 2.5% for Video/Reels."
+        },
+        {
+          "title": "IRD Notification is the standout ad",
+          "body": "20 leads at NZ$35.98 each, with a 7.85% link click rate. Messages about IRD and tax stress keep winning: IRD Notification, IRD Letter and Refunding Users produced 40 of the 46 leads."
+        }
+      ],
+      "nextSteps": [
+        {
+          "title": "Shift budget towards Static",
+          "body": "We'll move part of the Video/Reels budget into Static, keeping the total daily spend the same, and review the cost per lead after 7 days."
+        },
+        {
+          "title": "More versions of the IRD ads",
+          "body": "We'll build two or three new variations on the IRD Notification and IRD Letter idea to stay ahead of ad fatigue, and test them in Static."
+        },
+        {
+          "title": "Review Founder Story",
+          "body": "Founder Story gets a very high click rate (11.3%) and 109 landing page views, but no leads yet. If that doesn't change in the next week, we'll pause it."
+        },
+        {
+          "title": "From Lodg: which leads became customers",
+          "body": "Please share which sign ups from December turned into paying customers. That lets us see which ads bring in the best customers, not just the most leads."
+        }
+      ],
+      "budget": [
+        {
+          "value": "Hold",
+          "label": "Keep total spend at the current level and rebalance between ad sets"
+        },
+        {
+          "value": "NZ$4,000",
+          "label": "Agreed media budget per 30 days (approximately)"
+        }
+      ]
     },
-    {
-      "title": "Static recorded more of the recent attributed leads",
-      "body": "Static recorded 8 of 12 Meta-reported website leads on NZ$529.60 for 11–17 November; Video/Reels recorded 4 on NZ$509.93. Compare with Lodg customer outcomes before drawing a budget conclusion."
-    },
-    {
-      "title": "IRD Letter leads the latest 30-day ad view",
-      "body": "For 19 October–17 November, IRD Letter recorded 26 Meta-reported website leads, Refunding Users (repost) 11 and the original Refunding Users 8. This ad window differs from campaign-to-date. The interactive three-day view now covers 15–17 November. Google Ads remains dated through 22 October."
+    "competitor": {
+      "adsetTakeaway": "There is one ad set, Xero & Hnry, which targets people who use competitor platforms. Since launch it has spent NZ$291.16 for 4 website leads.",
+      "creativeNote": "Since launch on 4 December, the Note Ads are carrying the campaign. The Hnry Note Ad has 2 leads at NZ$56.19 each and the Xero Note Ad has 2 leads at NZ$80.84 each. The Xero Receipt Ad gets a lot of cheap clicks but no leads yet.",
+      "findings": [
+        {
+          "title": "Early signs after 10 days",
+          "body": "4 December to 13 December: NZ$291.16 spend and 4 website leads at NZ$72.79 each. The last 7 days improved to NZ$64.96 per lead. This is still too little data to call, so treat it as a signal only."
+        },
+        {
+          "title": "People are clicking",
+          "body": "The link click rate is 3.27% over the last 7 days, close to the main campaign's 4.06%. The competitor angle is getting attention."
+        },
+        {
+          "title": "The landing page is the gap",
+          "body": "Only 1.9% of landing page visits become a lead, compared with 3.5% on the main campaign. People arrive expecting a reason to switch from Xero or Hnry, and the page isn't speaking to that yet."
+        },
+        {
+          "title": "Hnry is cheaper than Xero so far",
+          "body": "The Hnry Note Ad has the lowest cost per lead (NZ$56.19) and a 4.3% click rate. The Xero Note Ad has the most spend at NZ$161.69, with leads costing NZ$80.84 each."
+        }
+      ],
+      "nextSteps": [
+        {
+          "title": "Let it run to about NZ$500 before judging",
+          "body": "We'll keep the budget where it is until the campaign reaches about NZ$500 spend, or two full weeks, then compare its cost per lead with the main campaign."
+        },
+        {
+          "title": "A landing page for switchers",
+          "body": "We'll build a version of the landing page that leads with switching from Xero or Hnry: a cost comparison, how easy it is to move over, and what changes. We'll also use it to better qualify leads and improve the conversion rate, so more visits turn into quality sign ups."
+        },
+        {
+          "title": "More Note Ads",
+          "body": "The Note Ad style is working for both Xero and Hnry. We'll add two more variations and turn off the Receipt and Podcast ads, which Meta is barely delivering."
+        },
+        {
+          "title": "From Lodg: switcher stories and customer data",
+          "body": "Please send any customer stories or organic content from people who moved from Xero or Hnry, and let us know which new sign ups came from those platforms. Both help us sharpen the ads and see whether this campaign brings in real switchers."
+        }
+      ],
+      "budget": [
+        {
+          "value": "Hold",
+          "label": "Keep the current budget until about NZ$500 has been spent"
+        },
+        {
+          "value": "NZ$291",
+          "label": "Spent since launch on 4 December"
+        }
+      ]
     }
-  ],
-  "nextSteps": [
-    {
-      "title": "Reconcile with Lodg activations",
-      "body": "Compare Meta Lead and Complete Registration events with Lodg sign-ups and, once supplied, agreement, payment and paid-subscription milestones before reallocating spend."
-    },
-    {
-      "title": "Check customer outcomes for the leading ads",
-      "body": "Compare attributed leads and registrations from IRD Letter and both Refunding Users ads with Lodg sign-ups and paid subscriptions. The repost and original are separate ads; do not combine their results in the ranking."
-    },
-    {
-      "title": "Verify Google Ads access",
-      "body": "Google Ads figures remain dated through 22 October. Restore and verify that connection before relying on the Google tab for current decisions."
-    },
-    {
-      "title": "Keep budget decisions grounded in activations",
-      "body": "The previously reported allocation was NZ$100/day Video/Reels and NZ$33/day Static. Verify live budgets in Ads Manager before any changes, and discuss increases only after activation costs are known."
-    }
-  ],
-  "budget": [
-    {
-      "value": "NZ$133/day",
-      "label": "Previously reported allocation: NZ$100 Video/Reels + NZ$33 Static; live setting not verified"
-    },
-    {
-      "value": "NZ$4,000",
-      "label": "Agreed media budget per 30 days (approximately)"
-    }
-  ]
+  }
 }

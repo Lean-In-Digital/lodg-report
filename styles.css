@@ -208,7 +208,7 @@ h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 700; }
 .theme-card__terms { margin: 0; font-size: 14px; color: #374151; }
 
 /* KPIs */
-.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 32px; }
 .kpi { background: var(--blue-soft); border-radius: var(--radius); padding: 22px 22px 20px; }
 .kpi--primary { background: var(--blue); color: #fff; }
 .kpi__label { font-size: 13px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--blue); }

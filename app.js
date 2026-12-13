@@ -320,7 +320,8 @@
     var kpis = [
       { v: int(t.leads), l: "Results", primary: true },
       { v: money(x.cpl), l: "Cost per result", primary: true },
-      { v: moneyShort(t.spend), l: "Spend" }
+      { v: moneyShort(t.spend), l: "Spend" },
+      { v: int(t.clicks), l: "Clicks (all)" }
     ];
     $("kpis").innerHTML = kpis.map(function (k) {
       return '<div class="kpi' + (k.primary ? " kpi--primary" : "") + '"><div class="kpi__label">' + esc(k.l) + '</div><div class="kpi__value">' + esc(k.v) + "</div></div>";
@@ -328,7 +329,6 @@
 
     var stats = [
       [int(t.impressions), "Impressions"],
-      [int(t.clicks), "Clicks (all)"],
       [pct(x.ctr), "CTR (all)"],
       [int(t.linkClicks), "Link clicks"],
       [pct(x.linkCtr), "Link CTR"],
@@ -435,7 +435,7 @@
           '<div><div class="v">' + int(s.impressions) + '</div><div class="l">Impressions</div></div>' +
           '<div><div class="v">' + int(s.clicks) + '</div><div class="l">Clicks</div></div>' +
           '<div><div class="v">' + pct(x.ctr) + '</div><div class="l">CTR</div></div>' +
-          '<div><div class="v">' + int(s.registrations) + '</div><div class="l">Registrations</div></div>' +
+          '<div><div class="v">' + int(s.linkClicks) + '</div><div class="l">Link clicks</div></div>' +
         "</div></article>";
     }).join("");
 
@@ -499,7 +499,13 @@
 
   // Hand-written notes from data/commentary.json. These describe the period they were written
   // for, so they are labelled with their review date rather than following the date filter.
-  function renderCommentary(c) {
+  // commentary.json can hold notes per campaign under "campaigns" (keyed like the URL, e.g.
+  // "signups", "competitor"). Anything a campaign doesn't set falls back to the top-level notes.
+  function renderCommentary(all) {
+    var key = meta.campaigns[camp].key, own = (all.campaigns && all.campaigns[key]) || {}, c = {};
+    Object.keys(all).forEach(function (k) { if (k !== "campaigns") c[k] = all[k]; });
+    Object.keys(own).forEach(function (k) { c[k] = own[k]; });
+    ["adset-takeaway", "creative-note"].forEach(function (id) { $(id).innerHTML = ""; });
     var reviewed = c.reviewedOn ? "Lean In Digital note, " + dateLong(c.reviewedOn) + ": " : "Lean In Digital note: ";
     if (c.adsetTakeaway) $("adset-takeaway").innerHTML = "<strong>" + esc(reviewed) + "</strong>" + esc(c.adsetTakeaway);
     if (c.creativeNote) $("creative-note").innerHTML = "<strong>" + esc(reviewed) + "</strong>" + esc(c.creativeNote);
@@ -509,6 +515,7 @@
     }
     $("findings").innerHTML = items(c.findings);
     $("next-steps").innerHTML = items(c.nextSteps);
+    $("budget").hidden = false;
     if (c.budget && c.budget.length) {
       $("budget").innerHTML = '<p class="budget__title">Budget plan</p>' + c.budget.map(function (b) {
         return '<div class="budget__item"><div class="v">' + esc(b.value) + '</div><div class="l">' + esc(b.label) + "</div></div>";
@@ -521,26 +528,9 @@
     }
   }
 
-  // Side-by-side table of every campaign, shown on the "All campaigns" view.
-  function renderCampaignTable(p) {
-    var sec = $("campaigns-section");
-    sec.hidden = camp !== "all";
-    if (camp !== "all") return;
-    $("campaigns-sub").textContent = rangeDates(p) + ". Select a campaign above to see its full breakdown.";
-    $("campaigns-table").querySelector("tbody").innerHTML = campaignIds().map(function (id) {
-      var t = aggregate(p.from, p.to, id).totals, x = derive(t);
-      return '<tr class="is-link" data-camp="' + esc(id) + '"><td><strong>' + esc(meta.campaigns[id].label) + '</strong><div class="muted">Since ' + esc(dateShort(meta.campaigns[id].start)) + "</div></td>" +
-        '<td class="num">' + money(t.spend) + '</td><td class="num">' + int(t.impressions) + '</td><td class="num">' + pct(x.linkCtr) +
-        '</td><td class="num">' + int(t.leads) + '</td><td class="num">' + (t.leads ? money(x.cpl) : '<span class="muted">–</span>') +
-        '</td><td class="num">' + int(t.registrations) + "</td></tr>";
-    }).join("");
-  }
-
   function renderMetaRange() {
     var p = aggregate(range.from, range.to);
-    var showNotes = camp === "all" || meta.campaigns[camp].key === "signups";
-    $("adset-takeaway").hidden = !showNotes;
-    $("creative-note").hidden = !showNotes;
+    renderCommentary(commentaryData);
     renderResults(p);
     renderMetaFunnel(p);
     renderMomentum(p);
@@ -555,7 +545,6 @@
     setupCampaignControls();
     setupRangeControls();
     if (!initial) { var pr = presetRange("last7"); initial = { preset: "last7", from: pr.from, to: pr.to }; }
-    renderCommentary(commentaryData);
     setRange(initial);
     window.addEventListener("hashchange", function () {
       var before = camp, r = readHash();
