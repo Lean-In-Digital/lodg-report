@@ -175,7 +175,7 @@
     location.hash.replace(/^#/, "").split("&").forEach(function (kv) {
       var p = kv.split("="); if (p[0]) h[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || "");
     });
-    camp = (h.campaign && campById(h.campaign)) || "all";
+    camp = (h.campaign && campById(h.campaign)) || campById("signups") || campaignIds()[0];
     var iso = /^\d{4}-\d{2}-\d{2}$/;
     if (iso.test(h.from || "") && iso.test(h.to || "")) {
       var from = maxDate(activeStart(), minDate(h.from, h.to)), to = minDate(meta.through, maxDate(h.from, h.to));
@@ -185,7 +185,7 @@
     return null;
   }
   function writeHash() {
-    var h = (camp === "all" ? "" : "campaign=" + meta.campaigns[camp].key + "&") +
+    var h = (meta.campaigns[camp].key === "signups" ? "" : "campaign=" + meta.campaigns[camp].key + "&") +
       (range.preset === "custom" ? "from=" + range.from + "&to=" + range.to : "range=" + range.preset);
     if (location.hash.replace(/^#/, "") !== h) history.replaceState(null, "", "#" + h);
   }
@@ -216,10 +216,10 @@
 
   function setupCampaignControls() {
     var wrap = $("campaign-picker");
-    var opts = [{ id: "all", label: "All campaigns", sub: "Combined" }].concat(campaignIds().map(function (id) {
+    var opts = campaignIds().map(function (id) {
       var c = meta.campaigns[id];
       return { id: id, label: c.label, sub: "Live since " + dateShort(c.start), isNew: daysInclusive(c.start, meta.through) <= 30 };
-    }));
+    });
     wrap.innerHTML = opts.map(function (o) {
       return '<button type="button" class="camp-btn" data-camp="' + esc(o.id) + '">' +
         '<span class="camp-btn__label">' + esc(o.label) + (o.isNew ? ' <span class="camp-btn__new">New</span>' : "") + "</span>" +
@@ -541,7 +541,6 @@
     var showNotes = camp === "all" || meta.campaigns[camp].key === "signups";
     $("adset-takeaway").hidden = !showNotes;
     $("creative-note").hidden = !showNotes;
-    renderCampaignTable(p);
     renderResults(p);
     renderMetaFunnel(p);
     renderMomentum(p);
@@ -555,10 +554,6 @@
     var initial = readHash();
     setupCampaignControls();
     setupRangeControls();
-    $("campaigns-table").addEventListener("click", function (e) {
-      var tr = e.target.closest("[data-camp]");
-      if (tr) { setCampaign(tr.dataset.camp); $("campaign-picker").scrollIntoView({ behavior: "smooth", block: "start" }); }
-    });
     if (!initial) { var pr = presetRange("last7"); initial = { preset: "last7", from: pr.from, to: pr.to }; }
     renderCommentary(commentaryData);
     setRange(initial);

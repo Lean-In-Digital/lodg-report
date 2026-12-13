@@ -14,7 +14,7 @@ A one-page performance report for Lodg's Meta campaigns (Sole Trader Signups and
 
 ## Campaign selector
 
-Above the date range, viewers pick All campaigns or a single campaign. The choice is kept in the URL (for example `#campaign=competitor&range=last7`). All campaigns also shows a side by side table. To add another campaign, add it to `CONFIG.campaigns` in `scripts/fetch-meta.mjs` and run the workflow.
+Above the date range, viewers pick one campaign at a time. Sole Trader Signups is the default. Other campaigns are kept in the URL (for example `#campaign=competitor&range=last7`). To add another campaign, add it to `CONFIG.campaigns` in `scripts/fetch-meta.mjs` and run the workflow.
 
 ## Date filter
 

@@ -352,9 +352,6 @@ h2 { font-size: clamp(26px, 3.2vw, 36px); font-weight: 700; }
   background: #fde68a; color: #78350f;
 }
 #camp-new-note { margin-bottom: 16px; }
-#campaigns-table tr.is-link { cursor: pointer; }
-#campaigns-table tr.is-link:hover td { background: var(--blue-soft); }
-#campaigns-table .muted { font-size: 12px; font-weight: 400; }
 @media (max-width: 640px) {
   .camp-picker { grid-template-columns: 1fr; }
 }
